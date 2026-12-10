@@ -11,10 +11,11 @@ import { Simulation } from './testing/results.js';
 import { localWorkspace } from './storage.js';
 
 const params = new URLSearchParams(location.search);
-const modes = { entwicklung: 'Entwicklermodus', demo: 'Demonstration', uebung: 'Übungsmodus', lehrkraft: 'Lehrkraftmodus' };
+const modes = { entwicklung: 'Entwicklermodus', demo: 'Demonstration', uebung: 'Übungsmodus', lehrkraft: 'Lehrkraftmodus', reserve: 'Reserve' };
 const requested = params.get('modus');
 const mode = Object.hasOwn(modes, requested) ? requested : 'entwicklung';
 const demo = mode === 'demo', exercise = mode === 'uebung', teacher = mode === 'lehrkraft';
+const reserve = mode === 'reserve';
 const validPreset = name => Object.hasOwn(presetNames, name);
 const prepared = teacher && validPreset(params.get('ansicht')) ? params.get('ansicht') : null;
 const temporary = !!prepared;
@@ -61,20 +62,20 @@ if (mode === 'entwicklung' && params.get('leer') === '1') {
 const explicitDraft = params.get('entwurf');
 const context = validDraft(explicitDraft) ? { id: explicitDraft, level: validLevel(params.get('hilfe')) }
   : mode === 'entwicklung' ? null : readTabDraft();
-if (context && !validDraft(explicitDraft)) {
+if (!reserve && context && !validDraft(explicitDraft)) {
   params.set('entwurf', context.id);
   if (context.level) params.set('hilfe', context.level);
   updateAddress();
 }
-rememberTabDraft(context);
-const previousMode = markTabMode();
+if (!reserve) rememberTabDraft(context);
+const previousMode = reserve ? null : markTabMode();
 const adoptStudent = teacher && !params.has('ansicht') && previousMode === 'entwicklung';
 if (adoptStudent) {
   params.set('ansicht', 'schueler');
   updateAddress();
 }
 const presentation = teacher && params.get('ansicht') === 'schueler';
-window.addEventListener('pageshow', event => {
+if (!reserve) window.addEventListener('pageshow', event => {
   if (event.persisted) { rememberTabDraft(context); markTabMode(); }
 });
 const draft = mode === 'entwicklung' ? context?.id : null;
@@ -82,7 +83,7 @@ const level = mode === 'entwicklung' ? validLevel(params.get('hilfe')) : 0;
 const studentWorkspace = id => id ? 'entwicklung:entwurf:' + id : 'entwicklung';
 const workspace = presentation ? 'lehrkraft:schueler:' + (context?.id ?? 'standard')
   : mode === 'entwicklung' ? studentWorkspace(draft) : mode;
-const storage = localWorkspace(() => window.localStorage, workspace, temporary);
+const storage = reserve ? null : localWorkspace(() => window.localStorage, workspace, temporary);
 const main = byId('main');
 
 function modeLink(id) {
@@ -98,14 +99,18 @@ function modeLink(id) {
 document.title = 'Combo Arena · ' + modes[mode];
 document.querySelector('.brand').href = modeLink('entwicklung');
 byId('modes').innerHTML = Object.entries(modes)
-  .filter(([id]) => id !== 'uebung' && (id !== 'lehrkraft' || teacher) && (id !== 'demo' || !draft))
+  .filter(([id]) => id !== 'uebung' && (id !== 'lehrkraft' || teacher) && (id !== 'demo' || !draft) &&
+    (id !== 'reserve' || reserve))
   .map(([id, title]) => `<a href="${escape(modeLink(id))}"${id === mode ? ' aria-current="page"' : ''}>${title}</a>`).join('');
 
 function intro(title, text, controls = '') {
   return `<div class="workspace-heading"><div><h1 id="workspace-title">${title}</h1><p>${text}</p></div>${controls}</div>`;
 }
 
-if (demo) {
+if (reserve) {
+  const { mountReserve } = await import('./reserve/view.js');
+  mountReserve(main);
+} else if (demo) {
   main.classList.add('demo-page');
   main.innerHTML = intro('Trainingsarena', 'Welche Eingabefolge löst die Spezialattacke aus?') + gameMarkup(true);
   const definition = compile(preset());
@@ -175,6 +180,7 @@ function teacherMarkup() {
       <details class="lesson-links"><summary>Unterrichtslinks</summary><div>
         <a href="?modus=entwicklung&amp;leer=1">Leere Schüleraufgabe</a>
         <a href="?modus=demo">Demonstration</a>
+        <a href="?modus=reserve">Reserve · Spezialattacke ABB</a>
         ${Object.entries(presetNames).map(([id, title]) => `<a href="?modus=lehrkraft&amp;ansicht=${id}">${title}</a>`).join('')}
         ${[1, 2, 3].map(hint => `<a href="?modus=entwicklung&amp;hilfe=${hint}">Schüleraufgabe mit Hilfestufe ${hint}</a>`).join('')}
       </div></details>

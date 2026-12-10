@@ -1,10 +1,11 @@
 import { byId, escape, fmt, icon } from '../dom.js';
 import { paintArena, paintFighter } from './art.js';
 
-export function gameMarkup(demo = false) {
+export function gameMarkup(demo = false, reserve = false) {
+  const resetLabel = reserve ? 'Zurücksetzen' : 'Spiel neu starten';
   return `<section class="panel game ${demo ? 'game-demo' : ''}" id="game" aria-labelledby="${demo ? 'workspace-title' : 'game-heading'}">
     ${demo ? '' : `<div class="panel-heading"><h2 id="game-heading">${icon('game', 20)} Spielvorschau</h2>
-      <button type="button" id="reset-game" title="Spiel neu starten" aria-label="Spiel neu starten">${icon('reset')} Neustart</button>
+      <button type="button" id="reset-game" title="${resetLabel}" aria-label="${resetLabel}">${icon('reset')} ${reserve ? resetLabel : 'Neustart'}</button>
     </div>`}
     <div class="game-content">
       <div class="stage">
@@ -25,7 +26,7 @@ export function gameMarkup(demo = false) {
         <div class="game-readout">
           <div class="game-stats">
             <span>Verarbeitet <strong id="game-inputs">0</strong></span>
-            <span id="game-hits-wrap">${icon('bolt', 15)} Spezialattacken <strong id="game-hits">0</strong></span>
+          ${reserve ? '' : `<span id="game-hits-wrap">${icon('bolt', 15)} Spezialattacken <strong id="game-hits">0</strong></span>`}
           </div>
           <div class="game-history" id="history-wrap"><span>Verlauf</span><div id="game-history" aria-label="Erfolgreich verarbeitete Eingaben">—</div></div>
         </div>
@@ -47,7 +48,7 @@ export function gameMarkup(demo = false) {
   </section>`;
 }
 
-export function mountGame({ input, reset, demo = false }) {
+export function mountGame({ input, reset, demo = false, reserve = false }) {
   const game = byId('game'), left = game.querySelector('.fighter-left'), right = game.querySelector('.fighter-right');
   const energy = game.querySelector('.energy'), special = byId('special');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,7 +86,12 @@ export function mountGame({ input, reset, demo = false }) {
     special.hidden = false;
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(() => { special.hidden = true; }, 1350);
-    animate(energy, [
+    animate(energy, reserve ? [
+      { opacity: 0, transform: 'translateX(-22%) scaleX(.24)', offset: 0 },
+      { opacity: 1, transform: 'translateX(-16%) scaleX(.65)', offset: .16 },
+      { opacity: 1, transform: 'translateX(19%) scaleX(1)', offset: .72 },
+      { opacity: 0, transform: 'translateX(30%) scaleX(1.05)', offset: 1 },
+    ] : [
       { opacity: 0, transform: 'translateX(-22%) scaleX(.24)' },
       { opacity: 1, transform: 'translateX(0) scaleX(1)' },
       { opacity: 0, transform: 'translateX(23%) scaleX(.65)' },
@@ -118,13 +124,15 @@ export function mountGame({ input, reset, demo = false }) {
         `<kbd class="${triggered ? 'hit' : ''}"${triggered ? ' aria-label="' + escape(symbol) + ', Spezialattacke"' : ''}>${escape(symbol)}${triggered ? '✦' : ''}</kbd>`).join('')
       : '—';
   }
-  new ResizeObserver(renderHistory).observe(historyList);
+  if (!reserve) new ResizeObserver(renderHistory).observe(historyList);
 
   function render(run, concealed = false) {
     byId('game-inputs').textContent = fmt(run.processed);
-    byId('game-hits').textContent = fmt(run.hits);
-    historyRun = run;
-    renderHistory();
+    if (!reserve) {
+      byId('game-hits').textContent = fmt(run.hits);
+      historyRun = run;
+      renderHistory();
+    }
     const failed = run.machine.error && (run.sequence === null ? run.attempt : run.sequence[run.processed]);
     byId('game-failure').hidden = !failed;
     if (failed) {

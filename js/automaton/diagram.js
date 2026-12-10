@@ -41,10 +41,10 @@ export function diagramView(model, minWidth = 740, minHeight = 410) {
 }
 
 const styles = `
-  .edge-line{fill:none;stroke:#506079;stroke-width:1.9;marker-end:url(#arrow)}
+  .edge-line{fill:none;stroke:#506079;stroke-width:1.9;marker-end:var(--diagram-arrow,url(#arrow))}
   .edge-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:stroke}
-  .edge.is-selected .edge-line{stroke:#3d50cb;stroke-width:3;marker-end:url(#arrow-selected)}
-  .edge.is-active .edge-line{stroke:#007362;stroke-width:3.5;stroke-dasharray:6 3;marker-end:url(#arrow-active)}
+  .edge.is-selected .edge-line{stroke:#3d50cb;stroke-width:3;marker-end:var(--diagram-arrow-selected,url(#arrow-selected))}
+  .edge.is-active .edge-line{stroke:#007362;stroke-width:3.5;stroke-dasharray:6 3;marker-end:var(--diagram-arrow-active,url(#arrow-active))}
   .edge-label{fill:#fff;stroke:#cdd6e6;stroke-width:1}
   .edge.is-selected .edge-label{fill:#e2e8ff;stroke:#4d5cca}
   .edge.is-active .edge-label{fill:#defaf0;stroke:#007362}
@@ -58,17 +58,19 @@ const styles = `
   .connection-port{fill:#3e50c7;stroke:#fff;stroke-width:2.5}
   .state-port:focus-visible .connection-port{stroke:#f3c45d;stroke-width:4}
   .connection-sign{fill:none;stroke:#fff;stroke-width:1.75;stroke-linecap:round;pointer-events:none}
-  .edge-preview{fill:none;stroke:#3d50cb;stroke-width:2.7;stroke-dasharray:5 3;marker-end:url(#arrow-selected);pointer-events:none}
-  .state-start{fill:none;stroke:#506079;stroke-width:2;marker-end:url(#arrow)}
+  .edge-preview{fill:none;stroke:#3d50cb;stroke-width:2.7;stroke-dasharray:5 3;marker-end:var(--diagram-arrow-selected,url(#arrow-selected));pointer-events:none}
+  .state-start{fill:none;stroke:#506079;stroke-width:2;marker-end:var(--diagram-arrow,url(#arrow))}
 `;
 
 export function draw(svg, model, options = {}) {
-  const { selected = null, active = null, edge = null, selectedEdge = null, interactive = false, preview = null } = options;
+  const { selected = null, active = null, edge = null, selectedEdge = null, interactive = false, preview = null,
+    markerPrefix = '' } = options;
   svg.replaceChildren();
   const defs = node('defs');
   defs.append(node('style', {}, styles));
   for (const [id, fill] of [['arrow', '#506079'], ['arrow-selected', '#3d50cb'], ['arrow-active', '#007362']]) {
-    const marker = node('marker', { id, viewBox: '0 0 12 12', refX: 11, refY: 6, markerWidth: 12, markerHeight: 12,
+    if (markerPrefix) svg.style.setProperty('--diagram-' + id, 'url(#' + markerPrefix + id + ')');
+    const marker = node('marker', { id: markerPrefix + id, viewBox: '0 0 12 12', refX: 11, refY: 6, markerWidth: 12, markerHeight: 12,
       markerUnits: 'userSpaceOnUse', orient: 'auto' });
     marker.append(node('path', { d: 'M1 1 11 6 1 11Z', fill }));
     defs.append(marker);
