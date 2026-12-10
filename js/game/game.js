@@ -14,7 +14,6 @@ export function gameMarkup(demo = false, reserve = false) {
         <span class="fighter fighter-right"><canvas id="fighter-b" width="64" height="72" aria-hidden="true"></canvas></span>
         <div class="energy" aria-hidden="true"></div>
         <div class="special" id="special" role="status" hidden>${icon('bolt', 20)} Spezialattacke!</div>
-        ${demo ? '<div class="rule" id="demo-rule" hidden>Kombination <kbd>A</kbd> <kbd>B</kbd> <kbd>A</kbd></div>' : ''}
       </div>
       <div class="game-controls">
         <div class="retro-controller" role="group" aria-label="Angriffe">
@@ -26,7 +25,7 @@ export function gameMarkup(demo = false, reserve = false) {
         <div class="game-readout">
           <div class="game-stats">
             <span>Verarbeitet <strong id="game-inputs">0</strong></span>
-          ${reserve ? '' : `<span id="game-hits-wrap">${icon('bolt', 15)} Spezialattacken <strong id="game-hits">0</strong></span>`}
+          ${demo || reserve ? '' : `<span id="game-hits-wrap">${icon('bolt', 15)} Spezialattacken <strong id="game-hits">0</strong></span>`}
           </div>
           <div class="game-history" id="history-wrap"><span>Verlauf</span><div id="game-history" aria-label="Erfolgreich verarbeitete Eingaben">—</div></div>
         </div>
@@ -38,8 +37,7 @@ export function gameMarkup(demo = false, reserve = false) {
     </div>
     ${demo ? `<div class="demo-controls">
       <label class="checkbox"><input type="checkbox" id="toggle-history" checked> Verlauf</label>
-      <label class="checkbox"><input type="checkbox" id="toggle-hits" checked> Spezialzähler</label>
-      <label class="checkbox"><input type="checkbox" id="toggle-rule"> Kombination</label>
+      <button type="button" id="animation-preview" title="Interne Entwicklerfunktion – Spezialattackenanimation testen">${icon('bolt')} Animationsvorschau</button>
       <div class="presentation-buttons">
         <button type="button" id="reset-game">${icon('reset')} Spiel neu starten</button>
         <button type="button" id="fullscreen">${icon('focus')} <span>Vollbild</span></button>
@@ -128,12 +126,12 @@ export function mountGame({ input, reset, demo = false, reserve = false }) {
 
   function render(run, concealed = false) {
     byId('game-inputs').textContent = fmt(run.processed);
+    if (!demo && !reserve) byId('game-hits').textContent = fmt(run.hits);
     if (!reserve) {
-      byId('game-hits').textContent = fmt(run.hits);
       historyRun = run;
       renderHistory();
     }
-    const failed = run.machine.error && (run.sequence === null ? run.attempt : run.sequence[run.processed]);
+    const failed = !demo && run.machine.error && (run.sequence === null ? run.attempt : run.sequence[run.processed]);
     byId('game-failure').hidden = !failed;
     if (failed) {
       byId('failed-input').textContent = failed;
@@ -170,11 +168,8 @@ export function mountGame({ input, reset, demo = false, reserve = false }) {
     input(key);
   });
   if (demo) {
-    for (const [checkbox, target] of [['toggle-history', 'history-wrap'], ['toggle-hits', 'game-hits-wrap'], ['toggle-rule', 'demo-rule']]) {
-      byId(checkbox).onchange = event => {
-        byId(target).hidden = checkbox === 'toggle-rule' ? !event.target.checked : event.target.checked === false;
-      };
-    }
+    byId('animation-preview').onclick = hit;
+    byId('toggle-history').onchange = event => { byId('history-wrap').hidden = !event.target.checked; };
     const fullscreen = byId('fullscreen');
     function updateFullscreen() {
       const active = document.fullscreenElement === game || document.webkitFullscreenElement === game || game.classList.contains('presentation');

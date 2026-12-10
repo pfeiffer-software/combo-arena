@@ -135,18 +135,20 @@ if (reserve) {
   mountReserve(main);
 } else if (demo) {
   main.classList.add('demo-page');
-  main.innerHTML = intro('Trainingsarena', 'Welche Eingabefolge löst die Spezialattacke aus?') + gameMarkup(true);
-  const definition = compile(preset());
-  let live = new Simulation(definition);
+  main.innerHTML = '<div class="workspace-heading"><h1 id="workspace-title">Combo Arena – Entwicklungsstand</h1></div>' + gameMarkup(true);
+  const live = { processed: 0, recent: [] };
   const game = mountGame({
     demo,
     input(symbol) {
       game.attack(symbol);
-      if (live.step(symbol)?.hit) game.hit();
+      live.processed++;
+      live.recent.push({ symbol });
+      if (live.recent.length > 20) live.recent.shift();
       game.render(live);
     },
     reset() {
-      live = new Simulation(definition);
+      live.processed = 0;
+      live.recent.length = 0;
       game.clearEffects();
       game.render(live);
     },
