@@ -8,6 +8,7 @@ const paths = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   edge: '<path d="M4 17 20 7m-8 0h8v8"/>',
   focus: '<path d="M8 4H4v4m12-4h4v4m0 8v4h-4M4 16v4h4"/><circle cx="12" cy="12" r="2"/>',
+  shrink: '<path d="M4 8h4V4m8 0v4h4m0 8h-4v4M8 20v-4H4"/>',
   undo: '<path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 5 5v3"/>',
   redo: '<path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0-5 5v3"/>',
   reset: '<path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/>',

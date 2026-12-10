@@ -85,6 +85,29 @@ const workspace = presentation ? 'lehrkraft:schueler:' + (context?.id ?? 'standa
   : mode === 'entwicklung' ? studentWorkspace(draft) : mode;
 const storage = reserve ? null : localWorkspace(() => window.localStorage, workspace, temporary);
 const main = byId('main');
+const fullscreenButton = byId('workspace-fullscreen');
+if (document.fullscreenEnabled) {
+  function updateFullscreen() {
+    const active = Boolean(document.fullscreenElement);
+    const label = active ? 'Vollbild beenden' : 'Vollbild aktivieren';
+    fullscreenButton.innerHTML = icon(active ? 'shrink' : 'focus');
+    fullscreenButton.title = label;
+    fullscreenButton.setAttribute('aria-label', label);
+  }
+  fullscreenButton.addEventListener('click', async () => {
+    const status = byId('fullscreen-status');
+    status.textContent = '';
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      status.textContent = 'Der Browser konnte den Vollbildmodus nicht wechseln.';
+    }
+  });
+  document.addEventListener('fullscreenchange', updateFullscreen);
+  updateFullscreen();
+  fullscreenButton.hidden = false;
+}
 
 function modeLink(id) {
   const query = new URLSearchParams({ modus: id });
