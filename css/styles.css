@@ -433,8 +433,8 @@ kbd.hit { border-color: #c89026; background: #ffedae; color: #674307; }
   border: 1px solid #d8e0ef; border-radius: 4px; background: #f2f5fc;
   font: 650 .92rem/21px ui-monospace, monospace; letter-spacing: .22em; scrollbar-width: thin;
 }
-.reserve-teams { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
-.reserve-team { display: grid; grid-template-rows: auto minmax(270px, 1fr) auto; }
+.reserve-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+.reserve-team { display: grid; grid-template-rows: auto minmax(14rem, 1fr) auto; }
 .reserve-team > svg { display: block; width: 100%; height: 100%; contain: size; }
 .reserve-team .state-name { font-size: 20px; }
 .reserve-team .edge text { font-size: 17px; }
@@ -445,12 +445,35 @@ kbd.hit { border-color: #c89026; background: #ffedae; color: #674307; }
 .reserve-team-readout strong { color: #1a2740; margin-left: .3em; }
 .reserve-verification { font-size: .83rem; }
 #reserve-error { padding: 6px 12px; margin-top: 8px; }
-@media (min-width: 851px) and (max-height: 850px) {
-  .reserve-page #game { max-width: 880px; }
-  .reserve-page .game-content { display: grid; grid-template-columns: 3fr 2fr; gap: 8px 12px; }
-  .reserve-page .game-controls { flex-direction: column; justify-content: center; padding-top: 0; }
-  .reserve-page .game-readout { flex: none; width: 100%; }
+@media (min-width: 721px) {
+  /* Use the remaining viewport height and allow document scrolling at the content minimum. */
+  body:has(> .reserve-page) {
+    display: grid;
+    height: 100dvh;
+    grid-template-rows: auto minmax(min-content, 1fr);
+  }
+  .reserve-page {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(min-content, 1fr);
+  }
+  .reserve-page .workspace-heading { grid-row: 1; }
+  .reserve-page #game { grid-row: 2; }
+  #reserve-error { grid-row: 3; }
+  .reserve-teams { grid-row: 4; }
+}
+@media (min-width: 721px) and (max-height: 850px) {
+  .reserve-page { padding-block: 8px; }
+  .reserve-page .workspace-heading { margin-bottom: 6px; }
+  .reserve-page #game .panel-heading { padding-block: 4px; }
+  .reserve-page .stage { height: clamp(4.5rem, 13dvh, 8.5rem); }
+  .reserve-page .game-content {
+    display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 6px 12px; padding-block: 5px;
+  }
+  .reserve-page .game-controls {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; padding-top: 0;
+  }
   .reserve-page .game-failure { grid-column: 1 / -1; }
+  .reserve-teams { margin-top: 6px; gap: 8px; }
 }
 @media (max-width: 720px) {
   .reserve-teams { grid-template-columns: minmax(0, 1fr); }
@@ -466,6 +489,4 @@ kbd.hit { border-color: #c89026; background: #ffedae; color: #674307; }
   .editor-toolbar { padding-block: 4px; }
   .game-content { padding-block: 5px; }
   .lab-content { gap: 4px; padding-block: 5px; }
-  .reserve-page .stage { height: clamp(95px, 14dvh, 130px); }
-  .reserve-teams { margin-top: 6px; gap: 8px; }
 }
